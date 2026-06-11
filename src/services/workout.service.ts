@@ -7,6 +7,11 @@ export interface Workout {
   date: string;
   notes?: string;
   created_at: string;
+  duration?: number;
+  splits?: {
+    id: string;
+    name: string;
+  };
 }
 
 export interface WorkoutResult {
@@ -27,7 +32,7 @@ export class WorkoutService {
       const today = new Date().toISOString().split('T')[0];
       const { data, error } = await supabase
         .from('workouts')
-        .select('*')
+        .select('*, splits (id, name)')
         .eq('user_id', user.id)
         .gte('date', today)
         .lte('date', `${today}T23:59:59.999Z`)
@@ -45,14 +50,14 @@ export class WorkoutService {
   /**
    * Get recent workouts for the current user
    */
-  static async getRecentWorkouts(limit: number = 10): Promise<WorkoutResult> {
+  static async getRecentWorkouts(limit: number = 5): Promise<WorkoutResult> {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error('User not authenticated');
 
       const { data, error } = await supabase
         .from('workouts')
-        .select('*')
+        .select('*, splits (id, name)')
         .eq('user_id', user.id)
         .order('date', { ascending: false })
         .limit(limit);
@@ -74,7 +79,7 @@ export class WorkoutService {
 
       const { data, error } = await supabase
         .from('workouts')
-        .select('*')
+        .select('*, splits (id, name)')
         .eq('id', id)
         .eq('user_id', user.id)
         .single();
